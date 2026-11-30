@@ -72,7 +72,7 @@ while IFS=$'\t' read -r name version; do
   maintenance "$checkout" check
   maintenance "$checkout" lock --check
   change="changes/$name-$version.json"
-  # Also enforce the signed-channel contract while the catalog runs an older core.
+  # Verify the recorded signed-source pins before exporting the proposal.
   jq -e --arg name "$name" --arg version "$version" \
     '.name == $name and .version == $version and
     (.signing_authority.signing_key | type == "string" and test("^[A-F0-9]{40}$")) and

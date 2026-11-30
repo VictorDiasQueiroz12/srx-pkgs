@@ -10,6 +10,7 @@ Python interpreter are needed for these maintenance checks. Locks are read-only.
 | `cargo xtask fmt` | Explicit Rust and maintained srx formatting |
 | `cargo xtask test --suite projections` | Exact package/platform selection, unsupported targets, nominal configured builders, shared libc and seed refinements |
 | `cargo xtask test --suite authoring` | Dry run, escaping, collisions, concurrent authors and generated-project planning |
+| `cargo xtask test --suite scaffolds` | CMake, Meson, Make and static prebuilt scaffold generation and typed planning |
 | `cargo xtask test --suite examples` | Four K3s examples, TOML host input and comment-preserving YAML patches |
 | `cargo xtask test --suite all` | All suites and Rust qualification/security unit tests |
 | `cargo xtask security audit` | cargo-deny, including maintenance dependencies |

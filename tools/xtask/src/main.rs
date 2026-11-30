@@ -90,13 +90,7 @@ fn suite(name: &str) -> Result {
         "all" => {
             projections::check()?;
             projections::authoring()?;
-            if srx(&["catalog", "new", "--help"])?.contains("prebuilt") {
-                projections::extended_scaffolds()?;
-            } else {
-                println!(
-                    "extended scaffolds require a newer core (run --suite scaffolds with that binary)"
-                );
-            }
+            projections::extended_scaffolds()?;
             examples::check()?;
             run("cargo", &["test", "--locked", "-p", "xtask"])
         }

@@ -3,6 +3,8 @@
 These checks were performed without updating the protected branch, secrets,
 repository settings or releases. They are not release approval.
 
+## Initial checks with the previous core pin
+
 | Control | Local evidence | Remaining rollout |
 | --- | --- | --- |
 | Extended authoring | Four dry runs and generated recipes passed typed project/plan checks. A wrong prebuilt target was rejected. | Publish/pin the compatible core and run native build/qualification fixtures. The repository still uses its exact baseline core; the format repin in [#9](https://github.com/ryro-hq/srx-pkgs/pull/9) and bootstrap recipes in [#8](https://github.com/ryro-hq/srx-pkgs/pull/8) were deliberately not adopted here. |
@@ -72,3 +74,23 @@ These findings are not covered by the new glibc assessment. The candidate
 [canonical musl update](musl.md) admits the fixed Debian package. Standalone
 builds and scanner compatibility checks do not qualify the new bundles.
 Run the full native matrix and release gate before publishing.
+
+## Integrated core pin
+
+[Run 46139967432](https://github.com/ryro-hq/srx-pkgs/actions/runs/46139967432)
+passed native qualification and release verification with the previous core
+pin, including nginx 1.30.8 on both ABIs and in both guests. It did not publish
+a release.
+
+The catalog now pins `1d111b881734965fd59e80c23e969e15e35bb91c` from
+[core PR #62](https://github.com/ryro-hq/srx/pull/62). Both locks were regenerated,
+and `srx catalog preserve` passed against `main` and the previous PR #11 lock.
+Across all eight current combinations, only the core, embedded standard
+library and systemd contract pins changed. The glibc and nginx VEX scope
+hashes were updated for review with the repin; source pins, patch bytes,
+recipe files, guest definitions, VEX statements and expiry dates are unchanged.
+
+`cargo xtask check` passed with all four extended scaffolds, the K3s examples
+and 18 xtask tests. The native matrix and release gate must run again for the
+new identities; qualification from the previous pin does not transfer across
+the [format reset](releases.md).

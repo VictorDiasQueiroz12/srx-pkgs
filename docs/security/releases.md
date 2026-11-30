@@ -5,6 +5,14 @@ releases use `catalog-<full-commit-sha>` after both pinned userspaces qualify ev
 matrix entry. Documentation-only changes do not publish catalog releases. Older
 published snapshots and source pins are retained without rewriting history.
 
+The catalog pin containing [core PR #62](https://github.com/ryro-hq/srx/pull/62)
+includes the [pre-release format reset](https://github.com/ryro-hq/srx/blob/1d111b881734965fd59e80c23e969e15e35bb91c/docs/migrations/format-reset.md).
+Previous package versions, source pins and historical identity records are
+retained, but the newly qualified artifacts have different derived identities.
+Keep using the original core for older immutable snapshots and bundles. To
+upgrade, wait for a verified release built with the new core, pin that catalog
+snapshot and regenerate consumer locks with `srx project lock`.
+
 Build jobs have read permissions. The final trusted publication job downloads the
 qualified artifacts, verifies SHA256, attaches license files and SPDX SBOMs,
 requires a successful Grype report, and requests GitHub OIDC provenance and SBOM

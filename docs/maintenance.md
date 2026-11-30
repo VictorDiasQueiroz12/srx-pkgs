@@ -1,9 +1,7 @@
 # Maintain a catalog package
 
-Use the core in `.syrox-core` for catalog locks and qualification. The additional
-scaffolds also require a core that lists them in `srx catalog new --help`; until
-the cross-repo core bump lands, test those scaffolds with `SRX` set to the
-candidate binary, without regenerating the catalog locks with it.
+Use the core in `.syrox-core` for catalog locks, scaffold authoring and
+qualification. `srx catalog new --help` lists the supported scaffold kinds.
 
 ## Add
 
@@ -54,7 +52,8 @@ learn or replace a trusted key from an update candidate.
 
 Run `bash .github/scripts/prepare-updates.sh /absolute/new/output` for local
 observation (requires the pinned `srx`, GnuPG and `jq`). Append an exact
-`PACKAGE VERSION` to observe just that candidate, e.g. `nginx 1.30.8`. It stages
+`PACKAGE VERSION` to observe just that candidate. The version must be newer
+than the latest registered version for the package. The script stages
 changes in disposable clones of `HEAD`; commit local inventory changes first
 if the run needs to see them. No checkout file, branch or PR is changed.
 `index.json` lists prepared patches; `failures.json` lists rejected candidates.
