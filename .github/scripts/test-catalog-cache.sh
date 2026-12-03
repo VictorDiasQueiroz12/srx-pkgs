@@ -6,35 +6,6 @@ script=.github/scripts/catalog-cache.sh
 cache=$scratch/cache
 mkdir -p "$cache"/{objects,results}/sha256 "$scratch/bin" "$scratch/remote"
 
-openssl genpkey -algorithm Ed25519 -out "$scratch/test-key"
-openssl pkey -in "$scratch/test-key" -pubout -outform DER -out "$scratch/public.der"
-tail -c 32 "$scratch/public.der" > "$scratch/public.raw"
-key_hex=$(od -An -v -tx1 "$scratch/public.raw" | tr -d '[:space:]')
-printf '{"fixture": true}\n' > "$cache/artifacts.json"
-if CATALOG_CACHE_SIGNING_KEY_PEM="$(cat "$scratch/test-key")" \
-    CATALOG_CACHE_PUBLIC_KEY_HEX="$(printf '%064d' 0)" bash "$script" sign "$cache"; then
-  echo 'an unexpected key must not sign the descriptor' >&2
-  exit 1
-fi
-test ! -e "$cache/artifacts.sig"
-CATALOG_CACHE_SIGNING_KEY_PEM="$(cat "$scratch/test-key")" \
-  CATALOG_CACHE_PUBLIC_KEY_HEX="$key_hex" bash "$script" sign "$cache"
-printf 'syrox-artifact-publisher-signature\n' > "$scratch/domain"
-prefix=$(wc -c < "$scratch/domain")
-{
-  cat "$scratch/domain"
-  openssl dgst -sha256 -binary "$scratch/public.raw"
-} > "$scratch/expected-envelope"
-head -c "$((prefix + 32))" "$cache/artifacts.sig" | cmp "$scratch/expected-envelope" -
-test "$(wc -c < "$cache/artifacts.sig")" -eq "$((prefix + 32 + 64))"
-{
-  cat "$scratch/domain"
-  openssl dgst -sha256 -binary "$cache/artifacts.json"
-} > "$scratch/message"
-tail -c 64 "$cache/artifacts.sig" > "$scratch/signature"
-openssl pkeyutl -verify -rawin -pubin -keyform DER -inkey "$scratch/public.der" \
-  -in "$scratch/message" -sigfile "$scratch/signature"
-
 cat > "$scratch/bin/curl" <<'PY'
 #!/usr/bin/env python3
 import os

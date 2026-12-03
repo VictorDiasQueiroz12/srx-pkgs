@@ -4,43 +4,13 @@ set -euo pipefail
 
 fail() { printf 'catalog cache: %s\n' "$*" >&2; exit 1; }
 
-[[ $# == 2 && -d "$2" && ! -L "$2" ]] || fail 'usage: catalog-cache.sh sign|publish CACHE_DIRECTORY'
+[[ $# == 2 && -d "$2" && ! -L "$2" ]] || fail 'usage: catalog-cache.sh publish CACHE_DIRECTORY'
 mode=$1
 root=$2
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 
 case "$mode" in
-  sign)
-    : "${CATALOG_CACHE_SIGNING_KEY_PEM:?missing Ed25519 publisher key}"
-    : "${CATALOG_CACHE_PUBLIC_KEY_HEX:?missing reviewed publisher public key}"
-    [[ "$CATALOG_CACHE_PUBLIC_KEY_HEX" =~ ^[0-9a-f]{64}$ ]] || fail 'invalid public key'
-    [[ -f "$root/artifacts.json" && ! -L "$root/artifacts.json" ]] || fail 'descriptor is absent'
-    [[ ! -e "$root/artifacts.sig" && ! -L "$root/artifacts.sig" ]] || fail 'signature already exists'
-    umask 077
-    printf '%s\n' "$CATALOG_CACHE_SIGNING_KEY_PEM" > "$scratch/key.pem"
-    unset CATALOG_CACHE_SIGNING_KEY_PEM
-    openssl pkey -in "$scratch/key.pem" -pubout -outform DER -out "$scratch/key.der"
-    key_hex=$(od -An -v -tx1 "$scratch/key.der" | tr -d '[:space:]')
-    [[ "$key_hex" == "302a300506032b6570032100$CATALOG_CACHE_PUBLIC_KEY_HEX" ]] ||
-      fail 'signing key does not match the reviewed Ed25519 public key'
-    tail -c 32 "$scratch/key.der" > "$scratch/key.raw"
-    printf 'syrox-artifact-publisher-signature\n' > "$scratch/header"
-    {
-      cat "$scratch/header"
-      openssl dgst -sha256 -binary "$root/artifacts.json"
-    } > "$scratch/message"
-    openssl pkeyutl -sign -rawin -inkey "$scratch/key.pem" -in "$scratch/message" -out "$scratch/signature"
-    [[ $(wc -c < "$scratch/signature") == 64 ]] || fail 'invalid Ed25519 signature width'
-    openssl pkeyutl -verify -rawin -pubin -keyform DER -inkey "$scratch/key.der" \
-      -in "$scratch/message" -sigfile "$scratch/signature"
-    (
-      set -o noclobber
-      cat "$scratch/header"
-      openssl dgst -sha256 -binary "$scratch/key.raw"
-      cat "$scratch/signature"
-    ) > "$root/artifacts.sig"
-    ;;
   publish)
     : "${CATALOG_CACHE_WRITE_ORIGIN:?missing write origin}"
     : "${CATALOG_CACHE_READ_ORIGIN:?missing read origin}"

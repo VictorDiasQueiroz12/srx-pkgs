@@ -38,9 +38,10 @@ The artifact digest, issuer and expected signer workflow must all match.
 ## Publish to the HTTPS artifact cache
 
 Keep the repository variable `CATALOG_CACHE_ENABLED` unset until `.syrox-core`
-points to a reviewed core supporting `srx catalog authorize-artifacts
---cache-output`, the catalog locks are checked with that core, and the release
-matrix can be qualified again. Do not publish older bundle formats as current
+points to a reviewed core supporting both `srx catalog authorize-artifacts
+--cache-output` and `srx catalog sign-artifacts`, the catalog locks are checked
+with that core, and the release matrix can be qualified again. Do not publish
+older bundle formats as current
 cache entries. Configure and protect the `catalog-publication` environment
 with a main-only deployment policy and required review. Set:
 
@@ -48,7 +49,7 @@ with a main-only deployment policy and required review. Set:
 | --- | --- | --- |
 | `CATALOG_CACHE_ENABLED` | Repository variable | Set `true` to require cache publication as part of the release. |
 | `CATALOG_CACHE_PUBLIC_KEY_HEX` | Environment variable | Reviewed raw Ed25519 public key: 32 bytes in lowercase hex. Distribute it independently to consumers. |
-| `CATALOG_CACHE_SIGNING_KEY_PEM` | Environment secret | Dedicated Ed25519 private key in PEM, available only to the signing step. |
+| `CATALOG_CACHE_SIGNING_KEY_PEM` | Environment secret | Dedicated, unencrypted Ed25519 PKCS#8 PEM key, available only to the signing step. |
 | `CATALOG_CACHE_WRITE_ORIGIN` | Environment variable | Bare HTTPS origin of the create-only writer, no trailing slash. |
 | `CATALOG_CACHE_READ_ORIGIN` | Environment variable | Bare HTTPS origin that serves the objects to clients, no trailing slash. |
 | `CATALOG_CACHE_WRITE_TOKEN` | Environment secret | Bearer credential allowing conditional creation under the two digest prefixes and no overwrite or delete. |
@@ -64,8 +65,9 @@ Require HTTPS and avoid giving the writer credential permission to purge or
 replace existing bytes.
 
 The workflow revalidates the qualified release before exporting data. GitHub
-attestations still cover the original release archive. The publisher signature
-binds the separate `artifacts.json` descriptor: it and `artifacts.sig` are
+attestations still cover the original release archive. `srx catalog sign-artifacts`
+checks the private key against the reviewed public key and signs the exact
+`artifacts.json` bytes. The descriptor and its detached `artifacts.sig` are
 attached to the draft, then the workflow uploads all objects before manifests
 and verifies their public readback. Only then does it publish the immutable
 release. A failed upload, redirect or conflicting readback leaves a draft.
@@ -76,8 +78,9 @@ For a mirror, copy the two digest trees or regenerate them from the exact
 catalog snapshot and attested bundles with `srx catalog authorize-artifacts
 --cache-output`. Compare the regenerated descriptor with the signed release
 asset before using the existing signature. The mirror needs no signing key.
-For a disconnected host, transfer the attested bundles, signed descriptor and
-matching locked catalog, and provision the trusted keys and any revocations
+For a disconnected host, transfer the exported cache directory or the attested
+bundles, along with the signed descriptor and matching locked catalog.
+Provision the trusted keys and any revocations
 separately before running `srx build ... --offline` or `srx run ... --offline`. For key
 rotation, distribute the replacement public key before switching the CI
 secret; if the old key is compromised, revoke it in consumer trust policy and

@@ -413,7 +413,10 @@ jobs:
         env:
           CATALOG_CACHE_SIGNING_KEY_PEM: ${{ secrets.CATALOG_CACHE_SIGNING_KEY_PEM }}
           CATALOG_CACHE_PUBLIC_KEY_HEX: ${{ vars.CATALOG_CACHE_PUBLIC_KEY_HEX }}
-        run: bash .github/scripts/catalog-cache.sh sign .cache-release
+        run: >-
+          env -u CATALOG_CACHE_SIGNING_KEY_PEM srx catalog sign-artifacts .cache-release/artifacts.json --key-file -
+          --public-key "$CATALOG_CACHE_PUBLIC_KEY_HEX" --output .cache-release/artifacts.sig
+          <<< "$CATALOG_CACHE_SIGNING_KEY_PEM"
       - name: Verify attestations and create the immutable release draft
         env:
           GH_TOKEN: ${{ github.token }}
